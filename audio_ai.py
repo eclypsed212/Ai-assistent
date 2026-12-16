@@ -32,6 +32,9 @@ print("Old Mel shape:", mel.shape)
 mel = mel[:, :96]
 mel = mel.T
 mel = np.log(mel + 0.001)
+mel = mel.reshape(1,1,96,64)
+
+print("Final shape:", mel.shape)
 
 print("Log Mel shape:", mel.shape)
 print("Transposed shape:", mel.shape)
@@ -51,5 +54,13 @@ for model_input in session.get_inputs():
     print("Name:", model_input.name)
     print("Shape:", model_input.shape)
     print("Type:", model_input.type)
+results = session.run(
+    None,
+    {"audio": mel}
+)
+scores = results[0]
 
+print("Output shape:", scores.shape)
+print("Output type:", scores.dtype)
+print("Maximum score:", np.max(scores))
 
