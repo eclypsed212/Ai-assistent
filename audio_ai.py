@@ -2,6 +2,7 @@ import onnxruntime as ort
 import sounddevice as sd 
 import numpy as np
 import librosa 
+import csv
 
 duration = 1 
 sample_rate = 16000
@@ -60,7 +61,25 @@ results = session.run(
 )
 scores = results[0]
 
-print("Output shape:", scores.shape)
-print("Output type:", scores.dtype)
-print("Maximum score:", np.max(scores))
+print("Shape:", scores.shape)
+print("Ndim:", scores.ndim)
+print("Size:", scores.size)
+print("Data Type:", scores.dtype)
+print("Max value:", np.max(scores))
+print("Min value:", np.min(scores))
+
+class_index = np.argmax(scores)
+
+print("Class index:", class_index)
+print("Max score:", np.max(scores))
+
+
+with open("models/yamnet_class_map.csv", encoding="utf-8") as file:
+    reader = csv.DictReader(file)
+
+    for row in reader:
+        if int(row["index"]) == class_index:
+            print("Detected sound:", row["display_name"])
+            break 
+                  
 
