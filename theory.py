@@ -1,10 +1,15 @@
 
 import numpy as np
 
+labels = {
+    0: "Speech",
+    1: "Music",
+    2: "Clapping"
+}
 
-matrix = np.array([ 
-    [1, 2],
-    [3, 4]
-])
+flat_scores = np.array([0.3, 0.5, 0.9])
 
-print(matrix.T)
+top5 = np.array([2, 1, 0])
+
+for index in top5:
+    print(labels[index], flat_scores[index])

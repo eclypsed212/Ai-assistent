@@ -15,7 +15,7 @@ while True:
     frames=duration * sample_rate,
     samplerate=sample_rate,
     channels=1,
-    device=1
+    device=14
     )
 
     sd.wait()
