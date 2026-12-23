@@ -23,7 +23,7 @@ audio = sd.rec(
     samplerate = sample_rate,
     channels = 1, 
     dtype = "float32",
-    device=1
+    device=device
 )
 
 sd.wait()
@@ -56,48 +56,14 @@ mel = librosa.feature.melspectrogram(
     norm=None
 )
 
-print("Old Mel shape:", mel.shape)
-mel = mel[:, :96]
-print("New Mel shape:", mel.shape)
-mel = mel.T
-print("Transposed shape:", mel.shape)
-mel = np.log(mel + 0.001)
-print("Log Mel shape:", mel.shape)
-mel = mel.reshape(1, 1, 96, 64)
-print("Final shape:", mel.shape)
 
 session = ort.InferenceSession(
    "models/yamnet.onnx",
    providers=["CPUExecutionProvider"]
 
 )
-for model_input in session.get_inputs():
-    print("Name:", model_input.name)
-    print("Shape:", model_input.shape)
-    print("Type:", model_input.type)
-results = session.run(
-    None,
-    {"audio": mel}
-)
-scores = results[0]
 
-flat_scores = scores.flatten()
-sorted_indices = np.argsort(flat_scores)
-top5 = sorted_indices[-5:][::-1]
-print("Top 5 indices:", top5)
-
-print("Shape:", scores.shape)
-print("Ndim:", scores.ndim)
-print("Size:", scores.size)
-print("Data Type:", scores.dtype)
-print("Max value:", np.max(scores))
-print("Min value:", np.min(scores))
-
-class_index = np.argmax(scores)
-
-print("Class index:", class_index)
-print("Max score:", np.max(scores))
-
+print("Old Mel shape:", mel.shape)
 
 labels = {}
 with open("models/yamnet_class_map.csv", encoding="utf-8") as file:
@@ -107,13 +73,46 @@ with open("models/yamnet_class_map.csv", encoding="utf-8") as file:
         labels[int(row["index"])] = row["display_name"]
                   
 
-print("\nTop 5 detected sounds:")
+for start in range(0, 288, 96):
+    end = start + 96
 
-for index in top5:
-    print(labels[index], flat_scores[index])
+    part = mel[:, start:end]
+
+    print("Original shape:", part.shape)
+    part=part.T
+    print("Transposed shape:", part.shape)
+    part = np.log(part + 0.001)
+    print("Log mel shape:", part.shape)
+    part = part.reshape(1,1,96,64)
+    print("Final shape:", part.shape)
+
+    results = session.run(
+       None,
+       {"audio": part}
+    )
+
+    
+    scores = results[0]
+
+    flat_scores = scores.flatten()
+    sorted_indices = np.argsort(flat_scores)
+    top5 = sorted_indices[-5:][::-1]
+    print("\n Audio segment:", start, "-", end)
+    print("Top 5 detected sounds:")
+
+    for index in top5:
+        print(labels[index], flat_scores[index])
+    print("Clapping score:", flat_scores[58])
+        
+    print("Start:", start)
+    print("End:", end)
+    print("Scores shape:", scores.shape)
 
 
-for index, name in labels.items():
-    if name == "Clapping":
-        print("Clapping index:", index)
-        print("Clapping score:", flat_scores[index])
+
+for model_input in session.get_inputs():
+    print("Name:", model_input.name)
+    print("Shape:", model_input.shape)
+    print("Type:", model_input.type)
+
+
