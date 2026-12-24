@@ -105,11 +105,20 @@ for start in range(0, mel.shape[1] - 96 + 1, 48):
     flat_scores = scores.flatten()
     probabilities = 1 / (1 + np.exp(-np.clip(flat_scores, -80, 80)))
     snapping_score = probabilities[57]
+    clapping_score = probabilities[58]
+
     print("Finger snapping score:", snapping_score)
     if snapping_score >= threshold:
         print("Finger snapping detected!")
     else:
         print("No snapping detected")
+
+    print("Clapping score:", clapping_score)
+    if clapping_score >= threshold:
+        print("Clapping detected!")
+    else:
+        print("No clapping detected")
+
     sorted_indices = np.argsort(flat_scores)
     top5 = sorted_indices[-5:][::-1]
     print("\n Audio segment:", start, "-", end)
@@ -117,7 +126,7 @@ for start in range(0, mel.shape[1] - 96 + 1, 48):
 
     for index in top5:
         print(labels[index], probabilities[index])
-    print("Clapping score:", flat_scores[58])
+   
         
     print("Start:", start)
     print("End:", end)
