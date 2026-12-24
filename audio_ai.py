@@ -8,6 +8,7 @@ from scipy.io.wavfile import write
 
 device = 1
 duration = 3
+threshold = 0.7
 sample_rate = int(sd.query_devices(device)["default_samplerate"])
 target_sample_rate = 16000
 
@@ -66,6 +67,8 @@ session = ort.InferenceSession(
 print("Old Mel shape:", mel.shape)
 
 labels = {}
+
+
 with open("models/yamnet_class_map.csv", encoding="utf-8") as file:
     reader = csv.DictReader(file)
 
@@ -73,7 +76,12 @@ with open("models/yamnet_class_map.csv", encoding="utf-8") as file:
         labels[int(row["index"])] = row["display_name"]
                   
 
-for start in range(0, 288, 96):
+for index, name in labels.items():
+    if name == "Finger snapping":
+        print("Finger snapping index:", index)
+
+
+for start in range(0, mel.shape[1] - 96 + 1, 48):
     end = start + 96
 
     part = mel[:, start:end]
@@ -95,13 +103,20 @@ for start in range(0, 288, 96):
     scores = results[0]
 
     flat_scores = scores.flatten()
+    probabilities = 1 / (1 + np.exp(-np.clip(flat_scores, -80, 80)))
+    snapping_score = probabilities[57]
+    print("Finger snapping score:", snapping_score)
+    if snapping_score >= threshold:
+        print("Finger snapping detected!")
+    else:
+        print("No snapping detected")
     sorted_indices = np.argsort(flat_scores)
     top5 = sorted_indices[-5:][::-1]
     print("\n Audio segment:", start, "-", end)
     print("Top 5 detected sounds:")
 
     for index in top5:
-        print(labels[index], flat_scores[index])
+        print(labels[index], probabilities[index])
     print("Clapping score:", flat_scores[58])
         
     print("Start:", start)
